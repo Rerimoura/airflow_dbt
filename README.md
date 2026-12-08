@@ -1,5 +1,7 @@
 # Schiphol Flights Pipeline
 
+🇺🇸 [Versão em inglês](README.en.md)
+
 Pipeline de dados ponta a ponta com os voos do aeroporto de Amsterdã (Schiphol): **API com OAuth2 → Airflow → PostgreSQL → BigQuery e Snowflake → dbt → Looker Studio e Power BI**, tudo orquestrado por Airflow 3 em Docker.
 
 Projeto prático da formação *Engenharia de Dados com Python* (Asimov Academy), estendido por mim com a camada em nuvem (BigQuery e Snowflake), a modelagem analítica (dbt, o mesmo projeto rodando nos dois warehouses) e dois dashboards sobre os mesmos marts. Portfólio: [rerissonmoura.com.br](https://www.rerissonmoura.com.br/)
@@ -64,6 +66,7 @@ Pré-requisitos: Docker + Docker Compose, uma aplicação cadastrada no [Schipho
 ```bash
 # 1. variáveis
 cp .env.example .env            # preencha GCP_PROJECT_ID, BQ_LOCATION, BQ_RAW_DATASET (e SNOWFLAKE_*, se usar)
+                                # gere AIRFLOW_JWT_SECRET com: openssl rand -base64 32
 sed -i "s/^AIRFLOW_UID=.*/AIRFLOW_UID=$(id -u)/" .env   # evita pastas com dono errado
 
 # 2. credenciais do Google (ficam fora do Git)
