@@ -63,7 +63,7 @@ Pré-requisitos: Docker + Docker Compose, uma aplicação cadastrada no [Schipho
 
 ```bash
 # 1. variáveis
-cp .env.example .env            # preencha GCP_PROJECT_ID, BQ_LOCATION, BQ_RAW_DATASET (e SNOWFLAKE_*, se usar)
+cp .env.example .env            # preencha GCP_PROJECT_ID, BQ_LOCATION, BQ_RAW_DATASET (e SNOWFLAKE_*, se usar) e gere o AIRFLOW_JWT_SECRET com `openssl rand -base64 32`
 sed -i "s/^AIRFLOW_UID=.*/AIRFLOW_UID=$(id -u)/" .env   # evita pastas com dono errado
 
 # 2. credenciais do Google (ficam fora do Git)
