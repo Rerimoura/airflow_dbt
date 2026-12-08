@@ -59,11 +59,11 @@ flowchart LR
 
 ## Como rodar
 
-Pré-requisitos: Docker + Docker Compose, uma aplicação cadastrada no [Schiphol Developer Center](https://developer.schiphol.nl/), um projeto no Google Cloud com BigQuery habilitado e, opcionalmente, uma conta Snowflake (o trial serve).
+Pré-requisitos: Docker + Docker Compose, uma aplicação cadastrada no [Schiphol Developer Center](https://developer.schiphol.nl/), um projeto no Google Cloud com BigQuery habilitado e, opcionalmente, uma conta Snowflake.
 
 ```bash
 # 1. variáveis
-cp .env.example .env            # preencha GCP_PROJECT_ID, BQ_LOCATION, BQ_RAW_DATASET (e SNOWFLAKE_*, se usar) e gere o AIRFLOW_JWT_SECRET com `openssl rand -base64 32`
+cp .env.example .env            # preencha GCP_PROJECT_ID, BQ_LOCATION, BQ_RAW_DATASET (e SNOWFLAKE_*, se usar)
 sed -i "s/^AIRFLOW_UID=.*/AIRFLOW_UID=$(id -u)/" .env   # evita pastas com dono errado
 
 # 2. credenciais do Google (ficam fora do Git)
@@ -122,9 +122,9 @@ Testes `unique`/`not_null` nas chaves, `relationships` (severidade `warn`) entre
 - **Conferência cruzada**: depois de uma execução que carregou os dois warehouses no mesmo instante, o total de voos, o % de atrasados e o atraso médio do `mart_airline_daily` são idênticos no BigQuery e no Snowflake.
 - `fct_flights` guarda ~12 mil voos operados (28/11 a 07/12); `mart_airline_daily` tem ~1,5 mil linhas (companhia × dia × direção).
 - Os 2 avisos (`warn`) são esperados e monitorados: voos de companhias que não existem em `dim_airlines` (cerca de 2% dos voos, com teste que falha abaixo de 95% de cobertura) e voos com tipo de aeronave sem cadastro. Estão no teste `relationships` com severidade `warn` de propósito, para sinalizar sem derrubar o pipeline.
-- Códigos compartilhados: a API lista cada codeshare como um registro próprio, então só ~26% dos registros brutos são voos físicos. `fct_flights` mantém apenas os registros em que `flight_name = main_flight`.
+- Codeshare: a API lista cada código compartilhado como um registro próprio, então só ~26% dos registros brutos são voos físicos. `fct_flights` mantém apenas os registros em que `flight_name = main_flight`.
 - Dashboard no Looker Studio (BigQuery): [abrir o relatório](https://datastudio.google.com/s/kH-hqGZkHJ4).
-- Dashboard no Power BI (Snowflake, modo Import): print abaixo; medidas DAX e passo a passo em [`docs/POWERBI.md`](docs/POWERBI.md).
+- Dashboard no Power BI (Snowflake, modo Import): [abrir o relatório](https://app.powerbi.com/view?r=eyJrIjoiNDZiYjU3OTMtMzM2YS00NjVlLWFmYWYtYTY3ZjIxZGE3MzU5IiwidCI6ImJjYzhjOTE3LTllYWYtNDQ3Zi1iYjBlLTQ4ZDkyYzhjMTBmNyJ9); medidas DAX e passo a passo em [`docs/POWERBI.md`](docs/POWERBI.md).
 - Todas as DAGs rodando no agendamento, com `schiphol_flights` a cada 4 horas.
 
 | | |
@@ -136,7 +136,7 @@ Testes `unique`/`not_null` nas chaves, `relationships` (severidade `warn`) entre
 
 ## Decisões de projeto
 
-- **Upsert só onde faz sentido**: cadastros (companhias, aeronaves, destinos) usam `ON CONFLICT DO NOTHING`; voos usam upsert pelo `id` da API, porque o status do voo muda ao longo do dia.
+- **Upsert só nos voos**: cadastros (companhias, aeronaves, destinos) usam `ON CONFLICT DO NOTHING`; voos usam upsert pelo `id` da API, porque o status do voo muda ao longo do dia.
 - **Token por execução**: o JWT da Schiphol dura 30 minutos, então cada DAG pede um token novo numa task `get_token` antes de extrair. Nenhum segredo está no código: Client ID/Secret ficam numa Connection do Airflow.
 - **dbt em venv separado**: evita conflito de dependências com o Airflow; a DAG chama o binário do venv, e o Dockerfile fixa as versões do dbt e dos dois adapters.
 - **Ramos independentes por warehouse**: a carga e o dbt do Snowflake não dependem do BigQuery (e vice-versa). Cada `dbt` usa `--target-path` e `--log-path` próprios para os dois rodarem ao mesmo tempo sem colidir.
@@ -149,8 +149,8 @@ Testes `unique`/`not_null` nas chaves, `relationships` (severidade `warn`) entre
 ## Limitações e próximos passos
 
 - A API devolve apenas os voos do dia em horário de Amsterdã, então o histórico só existe a partir de quando o pipeline começou a rodar. Um `scheduleDate` explícito na extração permitiria *backfill*.
-- Algumas companhias (como cargueiras) não existem no cadastro da API. No mart elas aparecem com o código IATA no lugar do nome, o teste `relationships` segue avisando (`warn`) e um teste de cobertura derruba o build se menos de 95% dos voos tiverem companhia cadastrada.
-- Hoje o dbt roda dentro do Airflow. Um próximo passo natural é comparar com o dbt Cloud (jobs, docs hospedados e CI).
+- Algumas companhias (como cargueiras) não existem no cadastro da API e aparecem no mart com o código IATA no lugar do nome.
+- Hoje o dbt roda dentro do Airflow. Um próximo passo é comparar com o dbt Cloud (jobs, docs hospedados e CI).
 - Snowflake e Power BI rodaram em período de teste (trial). O relatório fica documentado no print e no `docs/POWERBI.md` (medidas DAX e layout); a atualização agendada no Power BI Service não foi configurada.
 - A carga no Snowflake é completa (`CREATE OR REPLACE` + `INSERT` em lotes de 5 mil linhas), simples e suficiente para o volume atual. Para volumes maiores, o caminho é `COPY INTO` a partir de arquivos em stage.
 - Sem CI/CD ainda: o próximo passo é um workflow no GitHub Actions rodando `dbt parse` e testes de DAG (`py_compile`) a cada PR.
