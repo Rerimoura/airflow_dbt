@@ -1,0 +1,36 @@
+# ---- Segredos: NUNCA commitar ----
+.env
+!.env.example
+secrets/
+*.json.key
+gcp-sa.json
+
+# Airflow gera fernet_key, secret_key e jwt_secret neste arquivo
+config/airflow.cfg
+
+# ---- Logs e artefatos locais ----
+logs/
+*.log
+
+# ---- dbt ----
+dags/dbt_schiphol/target/
+dags/dbt_schiphol/target_sf/
+dags/dbt_schiphol/logs/
+dags/dbt_schiphol/logs_sf/
+dags/dbt_schiphol/dbt_packages/
+
+# ---- Python / editor / SO ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
+.idea/
+.DS_Store
+
+# ---- Sobras e backups ----
+.env.*
+*.save
+*.bak*
+connections.json
+dags/dbt_schiphol/.user.yml

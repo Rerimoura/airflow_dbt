@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: stg_flights
+    description: Voos com um registro por id da API (versão mais recente).
+    columns:
+      - name: flight_id
+        description: Id do voo na API da Schiphol.
+        tests: [unique, not_null]
+      - name: flight_direction
+        tests:
+          - accepted_values:
+              values: ["A", "D"]
+      - name: schedule_datetime
+        tests: [not_null]
+
+  - name: stg_airlines
+    description: Companhias aéreas com códigos padronizados.
+    columns:
+      - name: airline_name
+        tests: [not_null]
+
+  - name: stg_aircrafttypes
+    description: Tipos de aeronave, um por combinação iata_main + iata_sub.
+    columns:
+      - name: iata_main
+        tests: [not_null]
+
+  - name: stg_destinations
+    description: Destinos, um por código IATA.
+    columns:
+      - name: iata_code
+        tests: [unique, not_null]

@@ -1,0 +1,77 @@
+version: 2
+
+models:
+  - name: dim_airlines
+    description: Dimensão de companhias aéreas, uma linha por código IATA.
+    columns:
+      - name: iata_code
+        tests: [unique, not_null]
+
+  - name: dim_aircraft_types
+    description: Dimensão de tipos de aeronave.
+    columns:
+      - name: aircraft_type_key
+        tests: [unique, not_null]
+
+  - name: dim_destinations
+    description: Dimensão de destinos, uma linha por código IATA.
+    columns:
+      - name: iata_code
+        tests: [unique, not_null]
+
+  - name: fct_flights
+    description: Fato de voos, um registro por voo físico operado (códigos compartilhados excluídos via main_flight). Inclui atraso em minutos.
+    columns:
+      - name: flight_id
+        tests: [unique, not_null]
+      - name: main_flight
+        description: Voo operador informado pela API; nos registros mantidos é igual a flight_name.
+      - name: airline_name
+        description: Nome da companhia; usa o código IATA quando ela não está no cadastro da API.
+      - name: airline_in_registry
+        description: Verdadeiro quando a companhia existe em dim_airlines.
+      - name: airline_iata
+        description: Código IATA da companhia, vindo do prefixo do voo.
+        tests:
+          # warn: a API de companhias pode não cobrir todos os prefixos de voo
+          - relationships:
+              to: ref('dim_airlines')
+              field: iata_code
+              config:
+                severity: warn
+      - name: aircraft_type_key
+        tests:
+          - relationships:
+              to: ref('dim_aircraft_types')
+              field: aircraft_type_key
+              config:
+                severity: warn
+      - name: route_first_iata
+        tests:
+          - relationships:
+              to: ref('dim_destinations')
+              field: iata_code
+              config:
+                severity: warn
+
+  - name: mart_airline_daily
+    description: Voos e atraso médio por companhia, dia e direção, pronto para BI.
+    columns:
+      - name: schedule_date
+        tests: [not_null]
+
+  - name: mart_destination_daily
+    description: Voos e atraso por destino (primeiro aeroporto da rota), dia e direção, pronto para BI.
+    columns:
+      - name: schedule_date
+        tests: [not_null]
+      - name: destination_iata
+        tests: [not_null]
+
+  - name: mart_pipeline_status
+    description: Uma linha com a data da última carga, o período coberto e a cobertura do cadastro de companhias.
+    columns:
+      - name: last_loaded_at
+        tests: [not_null]
+      - name: total_flights
+        tests: [not_null]

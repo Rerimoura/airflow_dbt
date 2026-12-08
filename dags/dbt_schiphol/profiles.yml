@@ -1,0 +1,26 @@
+# Sem segredos aqui: a autenticação usa Application Default Credentials,
+# lendo o arquivo apontado por GOOGLE_APPLICATION_CREDENTIALS (conta de serviço).
+schiphol_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: schiphol_dbt        # dataset base; os schemas viram schiphol_dbt_staging e schiphol_dbt_marts
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
+      threads: 4
+      priority: interactive
+      job_execution_timeout_seconds: 300
+      job_retries: 1
+
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: SCHIPHOL_ETL
+      database: SCHIPHOL
+      warehouse: WH_SCHIPHOL
+      schema: SCHIPHOL_DBT
+      threads: 4

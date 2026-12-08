@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: schiphol_raw
+    description: >
+      Tabelas brutas copiadas do PostgreSQL (schiphol_db) para o BigQuery e para o Snowflake
+      pela DAG `schiphol_to_bigquery`. Cada carga substitui a tabela inteira
+      (WRITE_TRUNCATE no BigQuery, CREATE OR REPLACE no Snowflake).
+    # BigQuery: dataset definido por BQ_RAW_DATASET na DAG. Snowflake: schema RAW do banco SCHIPHOL.
+    schema: "{{ 'schiphol_raw' if target.type == 'bigquery' else 'RAW' }}"
+    loaded_at_field: _loaded_at
+    config:
+      freshness:
+        warn_after: {count: 48, period: hour}
+    tables:
+      - name: flights
+        description: Voos da API /flights. No PostgreSQL, o id da API é a chave primária (upsert).
+      - name: airlines
+        description: Companhias aéreas da API /airlines.
+      - name: aircrafttypes
+        description: Tipos de aeronave da API /aircrafttypes.
+      - name: destinations
+        description: Destinos da API /destinations. A tabela de origem não tem chave única.

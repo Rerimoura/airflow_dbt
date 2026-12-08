@@ -1,0 +1,29 @@
+# O `docker compose` mescla este arquivo com o docker-compose.yaml automaticamente.
+# Só o worker precisa dele, porque é ele que executa as tasks de BigQuery, Snowflake e dbt.
+services:
+  airflow-worker:
+    environment:
+      # Credenciais ADC montadas em ./secrets (fora do Git, veja .gitignore)
+      GOOGLE_APPLICATION_CREDENTIALS: /opt/airflow/secrets/gcp-sa.json
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID}
+      GOOGLE_CLOUD_PROJECT: ${GCP_PROJECT_ID}
+      BQ_LOCATION: ${BQ_LOCATION:-US}
+      BQ_RAW_DATASET: ${BQ_RAW_DATASET:-schiphol_raw}
+      # Snowflake: lidas pelo profiles.yml do dbt (target "snowflake"). Valores no .env, fora do Git.
+      SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT}
+      SNOWFLAKE_USER: ${SNOWFLAKE_USER}
+      SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD}
+      # O worker às vezes perde a conexão com a API de execução sob carga:
+      # mais tempo e mais tentativas evitam tasks falhando à toa.
+      AIRFLOW__WORKERS__EXECUTION_API_TIMEOUT: "30"
+      AIRFLOW__WORKERS__EXECUTION_API_RETRIES: "10"
+    volumes:
+      - ${AIRFLOW_PROJ_DIR:-.}/secrets:/opt/airflow/secrets:ro
+
+  # O init roda como root a cada `docker compose up` e acerta o dono das pastas.
+  # Passa o AIRFLOW_UID para ele (senão o chown não muda o dono) e usa o script do host.
+  airflow-init:
+    environment:
+      AIRFLOW_UID: ${AIRFLOW_UID:-1000}
+    volumes:
+      - ./scripts/airflow-init.sh:/airflow-init.sh:ro
